@@ -1,6 +1,8 @@
 package com.nashobasti.rabbit1;
 
+import com.nashobasti.rabbit1.service.VehicleLocationService;
 import com.rabbitmq.client.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -21,6 +23,9 @@ public class Rabbit1Application {
 @Component
 class RabbitMQConsumerComponent {
     private final static String QUEUE_NAME = "cola";
+    
+    @Autowired
+    private VehicleLocationService vehicleLocationService;
 
     @EventListener(ApplicationReadyEvent.class)
     public void startRabbitMQConsumer() {
@@ -36,12 +41,15 @@ class RabbitMQConsumerComponent {
 
             // Declarar la cola de la cual consumir
             channel.queueDeclare(QUEUE_NAME, durable, false, false, null);
-            System.out.println(" [*] Esperando mensajes. Para salir presione CTRL+C");
+            System.out.println(" [*] Esperando mensajes de ubicaciones de vehículos. Para salir presione CTRL+C");
 
             // Definir la función de callback para el consumidor
             DeliverCallback deliverCallback = (consumerTag, delivery) -> {
                 String message = new String(delivery.getBody(), "UTF-8");
-                System.out.println(" [x] Recibido '" + message + "'");
+                System.out.println(" [x] Recibido: '" + message + "'");
+                
+                // Procesar el mensaje y guardarlo en la base de datos
+                vehicleLocationService.processLocationMessage(message);
             };
             
             // Consumir mensajes de la cola
